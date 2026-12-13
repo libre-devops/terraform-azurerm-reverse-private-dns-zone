@@ -140,3 +140,53 @@ run "rejects_an_empty_list" {
 
   expect_failures = [var.virtual_network_ids]
 }
+
+# azurerm 5 links a vnet to a zone by the zone's id, not its name and resource group. The zone ids
+# are only known after apply, so this applies against the mocked provider with each zone's id
+# overridden (override_during = plan needs Terraform 1.11, above the module's 1.9 floor), and checks
+# each link takes the id of its own zone.
+run "links_take_their_zone_id" {
+  command = apply
+
+  variables {
+    virtual_network_ids = [
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-rdns-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-001",
+    ]
+  }
+
+  override_data {
+    target = data.azurerm_virtual_network.this
+    values = {
+      address_space = ["10.111.0.0/24", "10.112.0.0/24"]
+    }
+  }
+
+  override_resource {
+    target = azurerm_private_dns_zone.this["0.111.10.in-addr.arpa"]
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-rdns-01/providers/Microsoft.Network/privateDnsZones/0.111.10.in-addr.arpa"
+    }
+  }
+
+  override_resource {
+    target = azurerm_private_dns_zone.this["0.112.10.in-addr.arpa"]
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-rdns-01/providers/Microsoft.Network/privateDnsZones/0.112.10.in-addr.arpa"
+    }
+  }
+
+  assert {
+    condition     = azurerm_private_dns_zone_virtual_network_link.this["0.111.10.in-addr.arpa|vnet-ldo-uks-tst-001"].private_dns_zone_id == azurerm_private_dns_zone.this["0.111.10.in-addr.arpa"].id
+    error_message = "A vnet link should take its own zone's id as private_dns_zone_id."
+  }
+
+  assert {
+    condition     = azurerm_private_dns_zone_virtual_network_link.this["0.112.10.in-addr.arpa|vnet-ldo-uks-tst-001"].private_dns_zone_id == azurerm_private_dns_zone.this["0.112.10.in-addr.arpa"].id
+    error_message = "Each zone's link should take that zone's id."
+  }
+
+  assert {
+    condition     = azurerm_private_dns_zone_virtual_network_link.this["0.112.10.in-addr.arpa|vnet-ldo-uks-tst-001"].private_dns_zone_id != azurerm_private_dns_zone.this["0.111.10.in-addr.arpa"].id
+    error_message = "A link should never take another zone's id."
+  }
+}

@@ -58,7 +58,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -77,52 +77,49 @@ module "reverse_dns" {
 
 # PTR content proving the derived zone resolves; the private-dns-records module is the typed
 # surface for populating these at scale (its ptr_records input pairs with
-# zones_per_virtual_network).
+# zones_per_virtual_network). azurerm 5 places the record by its zone's id.
 resource "azurerm_private_dns_ptr_record" "app" {
-  resource_group_name = local.rg_name
+  private_dns_zone_id = module.reverse_dns.reverse_zone_ids[local.zone_a]
   tags                = module.tags.tags
 
-  name      = "4"
-  zone_name = local.zone_a
-  ttl       = 300
-  records   = ["app.corp.example.internal"]
-
-  depends_on = [module.reverse_dns]
+  name    = "4"
+  ttl     = 300
+  records = ["app.corp.example.internal"]
 }
 ```
 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
 | Name | Source | Version |
-|------|--------|---------|
+| ---- | ------ | ------- |
 | <a name="module_reverse_dns"></a> [reverse\_dns](#module\_reverse\_dns) | ../../ | n/a |
-| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 4.0 |
+| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 5.0 |
 | <a name="module_tags"></a> [tags](#module\_tags) | libre-devops/tags/azurerm | ~> 4.0 |
 
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_private_dns_ptr_record.app](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_dns_ptr_record) | resource |
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_deployed_branch"></a> [deployed\_branch](#input\_deployed\_branch) | Git branch the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_branch. | `string` | `""` | no |
 | <a name="input_deployed_repo"></a> [deployed\_repo](#input\_deployed\_repo) | Repository URL the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_repo. | `string` | `""` | no |
 | <a name="input_loc"></a> [loc](#input\_loc) | Outfix: short Azure region code used in resource names (for example uks). | `string` | `"uks"` | no |
@@ -132,7 +129,7 @@ resource "azurerm_private_dns_ptr_record" "app" {
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_reverse_zone_ids"></a> [reverse\_zone\_ids](#output\_reverse\_zone\_ids) | Map of derived zone name to id. |
 | <a name="output_zones_per_virtual_network"></a> [zones\_per\_virtual\_network](#output\_zones\_per\_virtual\_network) | Map of vnet id to its derived zones. |
 <!-- END_TF_DOCS -->

@@ -51,3 +51,17 @@ nsg-rules to nsg): it adds reverse DNS to infrastructure you already have, touch
 
 The examples are runnable: `minimal` overlays one /24 vnet; `complete` overlays an octet-aligned
 /24 alongside a deliberately non-octet /22 and proves the derived zone with a PTR record.
+
+## Upgrading from 4.x
+
+This release needs azurerm `>= 5.0.0, < 6.0.0`. No input changes: a 4.x call works as it is.
+
+azurerm 5 removed `private_dns_zone_name` and `resource_group_name` from
+`azurerm_private_dns_zone_virtual_network_link` in favour of `private_dns_zone_id`. The module creates
+the zones itself and already set both from them, so it now passes each link its zone's id, and the
+link stays in the zone's resource group. azurerm reads `private_dns_zone_id` back from each existing
+link's own id when it refreshes, so a plan after the upgrade should not replace the links.
+
+azurerm 5 also registers no resource providers by default. Private DNS zones and vnet links need
+`Microsoft.Network`, so the calling stack's provider block should list it, for example
+`resource_providers_to_register = ["Microsoft.Network"]`, as the examples do.

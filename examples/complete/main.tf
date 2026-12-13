@@ -30,7 +30,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -49,15 +49,12 @@ module "reverse_dns" {
 
 # PTR content proving the derived zone resolves; the private-dns-records module is the typed
 # surface for populating these at scale (its ptr_records input pairs with
-# zones_per_virtual_network).
+# zones_per_virtual_network). azurerm 5 places the record by its zone's id.
 resource "azurerm_private_dns_ptr_record" "app" {
-  resource_group_name = local.rg_name
+  private_dns_zone_id = module.reverse_dns.reverse_zone_ids[local.zone_a]
   tags                = module.tags.tags
 
-  name      = "4"
-  zone_name = local.zone_a
-  ttl       = 300
-  records   = ["app.corp.example.internal"]
-
-  depends_on = [module.reverse_dns]
+  name    = "4"
+  ttl     = 300
+  records = ["app.corp.example.internal"]
 }

@@ -55,6 +55,8 @@ resource "azurerm_private_dns_zone" "this" {
 # Every vnet links to every derived zone, so reverse lookups resolve estate-wide, not just for
 # addresses in the vnet's own ranges. Auto-registration stays off: Azure only auto-registers
 # forward records, and a vnet's single registration-enabled link belongs to its forward zone.
+# azurerm 5 takes the zone's id in place of its name and resource group; the link is created in
+# the zone's resource group.
 resource "azurerm_private_dns_zone_virtual_network_link" "this" {
   for_each = {
     for pair in setproduct(local.reverse_zones, var.virtual_network_ids) :
@@ -64,11 +66,10 @@ resource "azurerm_private_dns_zone_virtual_network_link" "this" {
     }
   }
 
-  resource_group_name = local.rg_name
-  tags                = var.tags
+  tags = var.tags
 
-  name                  = "link-${local.vnets[each.value.vnet_id].name}"
-  private_dns_zone_name = azurerm_private_dns_zone.this[each.value.zone].name
-  virtual_network_id    = each.value.vnet_id
-  registration_enabled  = false
+  name                 = "link-${local.vnets[each.value.vnet_id].name}"
+  private_dns_zone_id  = azurerm_private_dns_zone.this[each.value.zone].id
+  virtual_network_id   = each.value.vnet_id
+  registration_enabled = false
 }
